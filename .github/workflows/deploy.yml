@@ -19,7 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
@@ -37,6 +39,12 @@ jobs:
 
       - name: Build
         run: npx astro build
+
+      # ⬇️ PASSO NOVO: cria um arquivo vazio .nojekyll dentro do dist
+      - name: Disable Jekyll on artifact
+        run: echo > ./dist/.nojekyll
+        # (alternativa equivalente)
+        # run: touch ./dist/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
