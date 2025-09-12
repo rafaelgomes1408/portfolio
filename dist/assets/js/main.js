@@ -13,22 +13,62 @@
   btn?.addEventListener('click', () => menu?.classList.toggle('hidden'));
 })();
 
-(function(){
+(function () {
   const el = document.getElementById('typewriter');
-  if(!el) return;
+  if (!el) return;
+
   const lines = [
     'Front-end limpo. Back-end escalável.',
     'Animações suaves + acessibilidade real.',
     'Performance, SEO e design responsivo.'
   ];
+
+  // Se o usuário prefere menos movimento, mostra só a 1ª frase.
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) { el.textContent = lines[0]; return; }
+
+  // --- Reservar espaço: calcula a maior altura para o width atual ---
+  function reserveSpace() {
+    // sonda invisível com mesma tipografia/width do elemento
+    const s = document.createElement('span');
+    const cs = getComputedStyle(el);
+    s.style.visibility = 'hidden';
+    s.style.position = 'absolute';
+    s.style.left = '-9999px';
+    s.style.whiteSpace = 'normal';              // permite quebra igual ao real
+    s.style.font = `${cs.fontStyle} ${cs.fontVariant} ${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}`;
+    s.style.letterSpacing = cs.letterSpacing;
+    s.style.wordSpacing = cs.wordSpacing;
+    s.style.width = `${el.clientWidth || el.offsetWidth || 0}px`; // mede com mesma largura
+    document.body.appendChild(s);
+
+    let maxH = 0;
+    for (const t of lines) {
+      s.textContent = t;
+      maxH = Math.max(maxH, s.getBoundingClientRect().height);
+    }
+    document.body.removeChild(s);
+
+    el.style.display = 'inline-block';
+    el.style.minHeight = Math.ceil(maxH) + 'px'; // altura fixa = maior frase
+  }
+
+  reserveSpace();
+  // Recalcula ao redimensionar (debounce simples)
+  let tId; 
+  window.addEventListener('resize', () => { clearTimeout(tId); tId = setTimeout(reserveSpace, 150); });
+
+  // --- Animação de digitação/remoção (igual à sua, só usa o espaço reservado) ---
   let i = 0, j = 0, del = false;
-  function tick(){
+  function tick() {
     const text = lines[i];
     el.textContent = text.slice(0, j);
-    if(!del && j < text.length){ j++; }
-    else if(del && j > 0){ j--; }
-    else if(!del && j === text.length){ del = true; setTimeout(tick, 1200); return; }
-    else { del = false; i = (i+1)%lines.length; }
+
+    if (!del && j < text.length) { j++; }
+    else if (del && j > 0) { j--; }
+    else if (!del && j === text.length) { del = true; setTimeout(tick, 1200); return; }
+    else { del = false; i = (i + 1) % lines.length; }
+
     setTimeout(tick, del ? 28 : 36);
   }
   tick();
