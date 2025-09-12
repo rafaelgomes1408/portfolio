@@ -13,6 +13,7 @@
   btn?.addEventListener('click', () => menu?.classList.toggle('hidden'));
 })();
 
+// TYPEWRITER (anima por padrão, sem layout shift; pode ser desligado via localStorage)
 (function () {
   const el = document.getElementById('typewriter');
   if (!el) return;
@@ -23,55 +24,59 @@
     'Performance, SEO e design responsivo.'
   ];
 
-  // Se o usuário prefere menos movimento, mostra só a 1ª frase.
-  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) { el.textContent = lines[0]; return; }
+  // ---- Preferência do usuário (default = anima) ----
+  // localStorage.motion: 'reduce' -> desliga; 'force' -> liga; null -> anima
+  const userPref = localStorage.getItem('motion'); // 'reduce' | 'force' | null
+  const reduce = userPref === 'reduce';            // por padrão NÃO reduz
 
-  // --- Reservar espaço: calcula a maior altura para o width atual ---
+  // ---- Reserva de espaço p/ evitar layout shift (altura do maior texto) ----
   function reserveSpace() {
-    // sonda invisível com mesma tipografia/width do elemento
     const s = document.createElement('span');
     const cs = getComputedStyle(el);
     s.style.visibility = 'hidden';
     s.style.position = 'absolute';
     s.style.left = '-9999px';
-    s.style.whiteSpace = 'normal';              // permite quebra igual ao real
+    s.style.whiteSpace = 'normal';
     s.style.font = `${cs.fontStyle} ${cs.fontVariant} ${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}`;
     s.style.letterSpacing = cs.letterSpacing;
     s.style.wordSpacing = cs.wordSpacing;
-    s.style.width = `${el.clientWidth || el.offsetWidth || 0}px`; // mede com mesma largura
+    s.style.width = `${el.clientWidth || el.offsetWidth || 0}px`;
     document.body.appendChild(s);
 
     let maxH = 0;
-    for (const t of lines) {
-      s.textContent = t;
-      maxH = Math.max(maxH, s.getBoundingClientRect().height);
-    }
+    for (const t of lines) { s.textContent = t; maxH = Math.max(maxH, s.getBoundingClientRect().height); }
     document.body.removeChild(s);
 
     el.style.display = 'inline-block';
-    el.style.minHeight = Math.ceil(maxH) + 'px'; // altura fixa = maior frase
+    el.style.minHeight = Math.ceil(maxH) + 'px';
   }
-
   reserveSpace();
-  // Recalcula ao redimensionar (debounce simples)
-  let tId; 
-  window.addEventListener('resize', () => { clearTimeout(tId); tId = setTimeout(reserveSpace, 150); });
+  let rId; window.addEventListener('resize', () => { clearTimeout(rId); rId = setTimeout(reserveSpace, 150); });
 
-  // --- Animação de digitação/remoção (igual à sua, só usa o espaço reservado) ---
+  // ---- Se usuário pediu reduzir, mostra só a 1ª frase e sai ----
+  if (reduce) { el.textContent = lines[0]; return; }
+
+  // ---- Animação de digitação/remoção ----
   let i = 0, j = 0, del = false;
   function tick() {
     const text = lines[i];
     el.textContent = text.slice(0, j);
 
-    if (!del && j < text.length) { j++; }
-    else if (del && j > 0) { j--; }
+    if (!del && j < text.length) j++;
+    else if (del && j > 0) j--;
     else if (!del && j === text.length) { del = true; setTimeout(tick, 1200); return; }
     else { del = false; i = (i + 1) % lines.length; }
 
     setTimeout(tick, del ? 28 : 36);
   }
   tick();
+
+  // opcional: expose um helper p/ trocar preferência via console
+  window.setMotion = (mode) => { // 'reduce' | 'force' | null
+    if (mode) localStorage.setItem('motion', mode);
+    else localStorage.removeItem('motion');
+    location.reload();
+  };
 })();
 
 (function(){
